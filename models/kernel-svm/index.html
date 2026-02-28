@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kernel SVM &mdash; ML Zoo</title>
+    <meta name="description" content="Interactive deep-dive into the Kernel Support Vector Machine with nonlinear decision boundary visualization and RBF kernel parameter tuning.">
+
+    <style>
+        :root {
+            --bg-primary:#0d1117;--bg-secondary:#161b22;--bg-card:#1c2128;
+            --bg-card-hover:#272d36;--bg-input:#21262d;
+            --text-primary:#e6edf3;--text-secondary:#8b949e;--text-muted:#6e7681;
+            --text-link:#58a6ff;--border-default:#30363d;--border-muted:#21262d;
+            --radius-sm:6px;--radius-md:10px;--transition:.2s ease;
+        }
+        :root[data-theme="light"] {
+            --bg-primary:#ffffff;--bg-secondary:#f6f8fa;--bg-card:#ffffff;
+            --bg-card-hover:#f3f4f6;--bg-input:#f6f8fa;
+            --text-primary:#1f2328;--text-secondary:#656d76;--text-muted:#8b949e;
+            --text-link:#0969da;--border-default:#d0d7de;--border-muted:#d8dee4;
+        }
+        *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+        body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;
+             color:var(--text-primary);background:var(--bg-primary);-webkit-font-smoothing:antialiased;
+             line-height:1.6}
+    </style>
+    <link rel="stylesheet" href="../../css/model.css">
+
+    <!-- KaTeX -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+
+    <!-- D3.js -->
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+</head>
+<body>
+    <div class="model-page">
+
+        <!-- Navigation -->
+        <nav class="model-nav">
+            <a href="../../../../" class="model-nav__back">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M19 12H5M12 19l-7-7 7-7"/>
+                </svg>
+                Back to ML Zoo
+            </a>
+        </nav>
+
+        <!-- Hero -->
+        <section class="model-hero">
+            <h1 class="model-hero__title">Kernel SVM</h1>
+            <div class="model-hero__meta">
+                <span class="model-hero__badge" style="background:#3fb950;color:#fff">Classification</span>
+                <span class="model-hero__badge" style="background:rgba(240,136,62,.15);color:#f0883e">Kernel</span>
+                <span class="model-hero__year">Est. 1992</span>
+            </div>
+            <p class="model-hero__desc">
+                Extends the linear SVM to nonlinear decision boundaries by implicitly mapping
+                features to a higher-dimensional space via the kernel trick. The RBF kernel
+                can learn arbitrarily complex boundaries controlled by the gamma parameter.
+            </p>
+        </section>
+
+        <!-- Interactive Diagram -->
+        <div class="model-diagram">
+            <div class="model-diagram__controls">
+                <button class="model-diagram__btn" id="btn-regions">Show Regions</button>
+                <button class="model-diagram__btn" id="btn-sv">Show Support Vectors</button>
+                <button class="model-diagram__btn" onclick="MLZoo.diagram.resetZoom()">Reset View</button>
+            </div>
+            <div id="diagram-container"></div>
+        </div>
+
+        <!-- Sliders -->
+        <div class="model-slider" id="slider-c">
+            <span class="model-slider__label">C:</span>
+            <input type="range" class="model-slider__input" min="-1" max="2" step="0.1" value="0" id="c-input">
+            <span class="model-slider__value" id="c-value">1.00</span>
+        </div>
+        <div class="model-slider" id="slider-gamma">
+            <span class="model-slider__label">gamma:</span>
+            <input type="range" class="model-slider__input" min="-1" max="1" step="0.05" value="0" id="gamma-input">
+            <span class="model-slider__value" id="gamma-value">1.00</span>
+        </div>
+
+        <!-- Tabs -->
+        <div class="model-tabs">
+            <button class="model-tab-btn model-tab-btn--active" data-tab="overview">Overview</button>
+            <button class="model-tab-btn" data-tab="howto">How It Works</button>
+            <button class="model-tab-btn" data-tab="math">Math</button>
+            <button class="model-tab-btn" data-tab="code">Code</button>
+            <button class="model-tab-btn" data-tab="references">References</button>
+        </div>
+
+        <!-- Tab: Overview -->
+        <div class="model-tab-content model-tab-content--active" id="tab-overview">
+            <div class="model-section">
+                <h2>Overview</h2>
+                <p>
+                    The Kernel SVM generalizes the linear SVM to handle data that is not linearly
+                    separable. Instead of finding a hyperplane in the original feature space, it
+                    implicitly maps data into a high-dimensional (potentially infinite-dimensional)
+                    space where a linear separator exists. The key insight is the <strong>kernel
+                    trick</strong>: we never compute the mapping explicitly; we only need pairwise
+                    dot products in the transformed space, which the kernel function provides directly.
+                </p>
+                <p>
+                    Introduced by Boser, Guyon, and Vapnik in 1992, the kernel SVM quickly became
+                    one of the most popular classifiers in machine learning, excelling in problems
+                    from image recognition to bioinformatics. The most common kernel is the Radial
+                    Basis Function (RBF), which can approximate any continuous decision boundary
+                    given enough support vectors.
+                </p>
+
+                <h3>When to Use</h3>
+                <ul>
+                    <li>Data is not linearly separable and requires curved decision boundaries</li>
+                    <li>Small-to-medium datasets (n &lt; 10,000) where kernel computation is feasible</li>
+                    <li>Image classification, bioinformatics, text classification with nonlinear patterns</li>
+                    <li>When you need a powerful nonlinear classifier without designing features manually</li>
+                </ul>
+
+                <div class="model-proscons">
+                    <div class="model-pros">
+                        <h4>Pros</h4>
+                        <ul>
+                            <li>Handles complex nonlinear decision boundaries</li>
+                            <li>Effective in high-dimensional spaces</li>
+                            <li>Theoretically grounded via margin maximization</li>
+                            <li>Flexible &mdash; many kernel choices (RBF, polynomial, sigmoid)</li>
+                            <li>Robust to overfitting in high-dimensional space (with proper C, gamma)</li>
+                        </ul>
+                    </div>
+                    <div class="model-cons">
+                        <h4>Cons</h4>
+                        <ul>
+                            <li>Slow training for large datasets &mdash; O(n&sup2;) to O(n&sup3;) time</li>
+                            <li>Sensitive to kernel and hyperparameter choice (C, gamma)</li>
+                            <li>Requires feature scaling</li>
+                            <li>Not directly interpretable (black-box in kernel space)</li>
+                            <li>Memory-intensive &mdash; must store support vectors</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab: How It Works -->
+        <div class="model-tab-content" id="tab-howto">
+            <div class="model-section">
+                <h2>How It Works</h2>
+
+                <h3>Feature Mapping</h3>
+                <p>
+                    The idea is to map input data $\mathbf{x} \in \mathbb{R}^d$ to a
+                    higher-dimensional space via a mapping $\phi(\mathbf{x})$, then find
+                    a linear separator in that space. For example, a 2D point $(x_1, x_2)$
+                    might be mapped to $(x_1^2, \sqrt{2}\,x_1 x_2, x_2^2)$, turning a
+                    circular boundary into a linear one.
+                </p>
+
+                <h3>The Kernel Trick</h3>
+                <p>
+                    Computing $\phi(\mathbf{x})$ explicitly can be expensive or impossible
+                    (RBF maps to infinite dimensions). The kernel trick exploits the fact
+                    that the SVM dual formulation only uses dot products
+                    $\phi(\mathbf{x}_i) \cdot \phi(\mathbf{x}_j)$. A kernel function
+                    $K(\mathbf{x}_i, \mathbf{x}_j) = \phi(\mathbf{x}_i) \cdot \phi(\mathbf{x}_j)$
+                    computes this dot product directly without ever computing $\phi$.
+                </p>
+
+                <h3>Common Kernels</h3>
+                <ul>
+                    <li><strong>Linear:</strong> $K(\mathbf{x}, \mathbf{x}') = \mathbf{x} \cdot \mathbf{x}'$ &mdash; equivalent to linear SVM</li>
+                    <li><strong>Polynomial:</strong> $K(\mathbf{x}, \mathbf{x}') = (\gamma\,\mathbf{x} \cdot \mathbf{x}' + r)^d$ &mdash; captures polynomial interactions</li>
+                    <li><strong>RBF (Gaussian):</strong> $K(\mathbf{x}, \mathbf{x}') = \exp(-\gamma\|\mathbf{x} - \mathbf{x}'\|^2)$ &mdash; most popular, infinite-dimensional mapping</li>
+                    <li><strong>Sigmoid:</strong> $K(\mathbf{x}, \mathbf{x}') = \tanh(\gamma\,\mathbf{x} \cdot \mathbf{x}' + r)$ &mdash; similar to a neural network layer</li>
+                </ul>
+
+                <h3>Role of Gamma</h3>
+                <p>
+                    For the RBF kernel, $\gamma$ controls how far the influence of a single
+                    training example reaches. A small gamma means each point has far-reaching
+                    influence (smoother boundary), while a large gamma gives each point only
+                    local influence (more complex, potentially overfitting boundary). Use the
+                    slider above to see this effect interactively.
+                </p>
+
+                <h3>Role of C</h3>
+                <p>
+                    As with linear SVM, $C$ controls the trade-off between margin width and
+                    training errors. Large $C$ produces a tighter fit to the data; small $C$
+                    allows more misclassifications for a simpler boundary. The interplay
+                    between $C$ and $\gamma$ is crucial and typically requires grid search
+                    with cross-validation.
+                </p>
+            </div>
+        </div>
+
+        <!-- Tab: Math -->
+        <div class="model-tab-content" id="tab-math">
+            <div class="model-section">
+                <h2>Key Equations</h2>
+
+                <div class="model-math">
+                    <div class="model-math__label">Kernel Function</div>
+                    <p>$$K(\mathbf{x}_i, \mathbf{x}_j) = \phi(\mathbf{x}_i) \cdot \phi(\mathbf{x}_j)$$</p>
+                    <p>The kernel computes the inner product in the transformed space without explicitly computing $\phi$.</p>
+                </div>
+
+                <div class="model-math">
+                    <div class="model-math__label">RBF (Gaussian) Kernel</div>
+                    <p>$$K(\mathbf{x}, \mathbf{x}') = \exp\!\Big(-\gamma\,\|\mathbf{x} - \mathbf{x}'\|^2\Big)$$</p>
+                    <p>where $\gamma > 0$ controls the width of the Gaussian. Equivalently, $\gamma = \frac{1}{2\sigma^2}$.</p>
+                </div>
+
+                <div class="model-math">
+                    <div class="model-math__label">Dual Formulation with Kernels</div>
+                    <p>$$\max_{\boldsymbol{\alpha}} \sum_{i=1}^{n}\alpha_i - \frac{1}{2}\sum_{i,j}\alpha_i \alpha_j y_i y_j \,K(\mathbf{x}_i, \mathbf{x}_j)$$</p>
+                    <p>subject to: $\;0 \leq \alpha_i \leq C,\quad \sum_{i}\alpha_i y_i = 0$</p>
+                </div>
+
+                <div class="model-math">
+                    <div class="model-math__label">Decision Function</div>
+                    <p>$$f(\mathbf{x}) = \sum_{i \in \text{SV}} \alpha_i\, y_i\, K(\mathbf{x}_i, \mathbf{x}) + b$$</p>
+                    <p>Prediction depends only on support vectors. Class is $\text{sign}(f(\mathbf{x}))$.</p>
+                </div>
+
+                <div class="model-math">
+                    <div class="model-math__label">Mercer's Theorem</div>
+                    <p>A function $K(\mathbf{x}, \mathbf{x}')$ is a valid kernel if and only if the
+                    kernel matrix $\mathbf{K}_{ij} = K(\mathbf{x}_i, \mathbf{x}_j)$ is positive
+                    semi-definite for any set of input points. This guarantees the existence of
+                    a feature map $\phi$ such that $K = \phi^\top \phi$.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab: Code -->
+        <div class="model-tab-content" id="tab-code">
+            <div class="model-section">
+                <h2>scikit-learn &mdash; SVC with RBF Kernel</h2>
+                <div class="model-code">
+                    <div class="model-code__label">Python</div>
+                    <pre><code>from sklearn.svm import SVC
+from sklearn.preprocessing import StandardScaler
+from sklearn.pipeline import make_pipeline
+from sklearn.model_selection import train_test_split
+from sklearn.metrics import accuracy_score, classification_report
+
+# Split data
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.2, random_state=42
+)
+
+# SVC with RBF kernel
+model = make_pipeline(
+    StandardScaler(),
+    SVC(kernel='rbf', C=1.0, gamma='scale', random_state=42)
+)
+model.fit(X_train, y_train)
+
+y_pred = model.predict(X_test)
+print(f"Accuracy: {accuracy_score(y_test, y_pred):.4f}")
+print(classification_report(y_test, y_pred))
+
+# Inspect support vectors
+svc = model.named_steps['svc']
+print(f"Support vectors per class: {svc.n_support_}")
+print(f"Total support vectors: {sum(svc.n_support_)}")</code></pre>
+                </div>
+
+                <h2>Grid Search for C and Gamma</h2>
+                <div class="model-code">
+                    <div class="model-code__label">Python</div>
+                    <pre><code>from sklearn.model_selection import GridSearchCV
+import numpy as np
+
+pipe = make_pipeline(StandardScaler(), SVC(kernel='rbf', random_state=42))
+
+param_grid = {
+    'svc__C': np.logspace(-2, 2, 9),         # 0.01 to 100
+    'svc__gamma': np.logspace(-3, 1, 9),      # 0.001 to 10
+}
+
+grid = GridSearchCV(
+    pipe, param_grid, cv=5,
+    scoring='accuracy', n_jobs=-1, verbose=1
+)
+grid.fit(X_train, y_train)
+
+print(f"Best params: {grid.best_params_}")
+print(f"Best CV accuracy: {grid.best_score_:.4f}")
+print(f"Test accuracy: {grid.score(X_test, y_test):.4f}")</code></pre>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab: References -->
+        <div class="model-tab-content" id="tab-references">
+            <div class="model-section">
+                <h2>Key References</h2>
+                <ul>
+                    <li>Boser, B. E., Guyon, I. M. &amp; Vapnik, V. N. (1992). A Training Algorithm
+                        for Optimal Margin Classifiers. <em>COLT '92</em>, 144&ndash;152.</li>
+                    <li>Vapnik, V. (1995). <em>The Nature of Statistical Learning Theory</em>.
+                        Springer-Verlag.</li>
+                    <li>Sch&ouml;lkopf, B. &amp; Smola, A. (2002). <em>Learning with Kernels</em>.
+                        MIT Press.</li>
+                    <li>Hastie, T., Tibshirani, R. &amp; Friedman, J. <em>The Elements of
+                        Statistical Learning</em>, Chapter 12: Support Vector Machines.</li>
+                </ul>
+
+                <h3>Related Models</h3>
+                <div class="model-related">
+                    <a href="../linear-svm/" class="model-related__link">Linear SVM</a>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Scripts -->
+    <script src="js/data.js"></script>
+    <script src="../../js/shared-diagram.js"></script>
+
+    <script>
+    (function () {
+        /* ---------- Theme ---------- */
+        var t = localStorage.getItem('mlzoo_theme');
+        if (t) document.documentElement.setAttribute('data-theme', t);
+
+        /* ---------- Tab switching ---------- */
+        document.querySelectorAll('.model-tab-btn').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                document.querySelectorAll('.model-tab-btn').forEach(function (b) {
+                    b.classList.remove('model-tab-btn--active');
+                });
+                document.querySelectorAll('.model-tab-content').forEach(function (c) {
+                    c.classList.remove('model-tab-content--active');
+                });
+                btn.classList.add('model-tab-btn--active');
+                var tab = document.getElementById('tab-' + btn.getAttribute('data-tab'));
+                if (tab) tab.classList.add('model-tab-content--active');
+            });
+        });
+
+        /* ---------- KaTeX auto-render ---------- */
+        document.addEventListener('DOMContentLoaded', function () {
+            if (typeof renderMathInElement !== 'undefined') {
+                renderMathInElement(document.body, {
+                    delimiters: [
+                        { left: '$$', right: '$$', display: true },
+                        { left: '$', right: '$', display: false }
+                    ]
+                });
+            }
+        });
+
+        /* ---------- Diagram init ---------- */
+        var data = window.MLZoo.modelData;
+        MLZoo.diagram.init('#diagram-container', data.config);
+        MLZoo.diagram.drawPoints(data.points);
+
+        var showRegions = false;
+        var showSV = false;
+        var currentC = 1.0;
+        var currentGamma = 1.0;
+
+        /* ---------- Redraw based on current state ---------- */
+        function redraw() {
+            MLZoo.diagram.clear();
+
+            var clf = data.makeClassifyFn(currentC, currentGamma);
+
+            if (showRegions) {
+                MLZoo.diagram.drawRegions(clf, { opacity: 0.12, resolution: 50 });
+            }
+
+            var svIdx = data.getSupportVectorIndices(currentC, currentGamma);
+            MLZoo.diagram.drawPoints(data.points, {
+                supportVectorIndices: showSV ? svIdx : []
+            });
+
+            if (showSV) {
+                MLZoo.diagram.drawSupportVectors(data.points, svIdx);
+            }
+        }
+
+        /* ---------- Toggle Regions ---------- */
+        document.getElementById('btn-regions').addEventListener('click', function () {
+            showRegions = !showRegions;
+            this.textContent = showRegions ? 'Hide Regions' : 'Show Regions';
+            redraw();
+        });
+
+        /* ---------- Toggle Support Vectors ---------- */
+        document.getElementById('btn-sv').addEventListener('click', function () {
+            showSV = !showSV;
+            this.textContent = showSV ? 'Hide Support Vectors' : 'Show Support Vectors';
+            redraw();
+        });
+
+        /* ---------- C slider (log scale: -1 to 2 => 0.1 to 100) ---------- */
+        var cInput = document.getElementById('c-input');
+        var cValue = document.getElementById('c-value');
+
+        cInput.addEventListener('input', function () {
+            var logC = parseFloat(this.value);
+            currentC = Math.pow(10, logC);
+            cValue.textContent = currentC.toFixed(2);
+            redraw();
+        });
+
+        /* ---------- Gamma slider (log scale: -1 to 1 => 0.1 to 10) ---------- */
+        var gammaInput = document.getElementById('gamma-input');
+        var gammaValue = document.getElementById('gamma-value');
+
+        gammaInput.addEventListener('input', function () {
+            var logG = parseFloat(this.value);
+            currentGamma = Math.pow(10, logG);
+            gammaValue.textContent = currentGamma.toFixed(2);
+            redraw();
+        });
+    })();
+    </script>
+</body>
+</html>

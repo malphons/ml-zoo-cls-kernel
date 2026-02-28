@@ -1,0 +1,40 @@
+{
+    "schema_version": "1.0",
+    "repo_id": "ml-zoo-cls-kernel",
+    "task": "classification",
+    "subcategory": "kernel",
+    "label": "Kernel Classifiers",
+    "color_accent": "#f0883e",
+    "models": [
+        {
+            "id": "linear-svm",
+            "name": "Linear SVM",
+            "short_description": "Finds the maximum-margin hyperplane separating classes, using only samples on or inside the margin (support vectors).",
+            "task": "classification",
+            "subcategory": "kernel",
+            "tags": ["SVM", "margin", "linear", "support-vectors", "hinge-loss"],
+            "year_introduced": 1963,
+            "key_paper": "Vapnik & Chervonenkis (1963); Cortes & Vapnik (1995)",
+            "complexity": "intermediate",
+            "color_accent": "#f0883e",
+            "use_cases": ["text classification", "linearly separable data", "high-dimensional"],
+            "sklearn_class": "sklearn.svm.LinearSVC",
+            "related_models": ["kernel-svm", "logistic", "perceptron"]
+        },
+        {
+            "id": "kernel-svm",
+            "name": "Kernel SVM",
+            "short_description": "Extends linear SVM to nonlinear boundaries by implicitly mapping features to a higher-dimensional space via the kernel trick.",
+            "task": "classification",
+            "subcategory": "kernel",
+            "tags": ["SVM", "kernel-trick", "nonlinear", "RBF", "support-vectors"],
+            "year_introduced": 1992,
+            "key_paper": "Boser, Guyon & Vapnik (1992)",
+            "complexity": "intermediate",
+            "color_accent": "#f0883e",
+            "use_cases": ["nonlinear classification", "image recognition", "bioinformatics"],
+            "sklearn_class": "sklearn.svm.SVC",
+            "related_models": ["linear-svm", "svr", "logistic"]
+        }
+    ]
+}
